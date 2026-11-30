@@ -1,6 +1,6 @@
 {
   "name": "@teqfw/web",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "description": "Composable Node.js web server and request pipeline for TeqFW applications.",
   "type": "module",
   "license": "Apache-2.0",
