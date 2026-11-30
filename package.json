@@ -1,31 +1,33 @@
 {
   "name": "@teqfw/web",
   "version": "2.2.2",
-  "description": "Server-side web request coordination infrastructure for TeqFW modular monolith applications.",
+  "description": "Composable Node.js web server and request pipeline for TeqFW applications.",
   "type": "module",
   "license": "Apache-2.0",
   "author": {
     "name": "Alex Gusev",
     "email": "alex@flancer64.com",
-    "url": "https://github.com/flancer64"
+    "url": "https://wiredgeese.com/"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/teqfw/web.git"
   },
-  "homepage": "https://github.com/teqfw/web",
+  "homepage": "https://github.com/teqfw/web#readme",
   "bugs": {
     "url": "https://github.com/teqfw/web/issues"
   },
   "keywords": [
     "teqfw",
     "tequila-framework",
-    "web",
-    "dispatcher",
+    "nodejs",
+    "web-server",
+    "http",
+    "http2",
     "request-pipeline",
     "dependency-injection",
     "modular-monolith",
-    "nodejs"
+    "agent-skills"
   ],
   "types": "types.d.ts",
   "engines": {
