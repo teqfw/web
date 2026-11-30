@@ -54,8 +54,10 @@ export default class App_Web_Handler_Hello {
 }
 
 export const __deps__ = Object.freeze({
-    dtoInfoFactory: "TeqFw_Web_Back_Dto_Info__Factory$",
-    STAGE: "TeqFw_Web_Back_Enum_Stage$",
+    default: {
+        dtoInfoFactory: "TeqFw_Web_Back_Dto_Info__Factory$",
+        STAGE: "TeqFw_Web_Back_Enum_Stage$",
+    },
 });
 ```
 
@@ -84,14 +86,16 @@ export default class App_Web_Server_Start {
 }
 
 export const __deps__ = Object.freeze({
-    pipeline: "TeqFw_Web_Back_PipelineEngine$",
-    server: "TeqFw_Web_Back_Server$",
-    helloHandler: "App_Web_Handler_Hello$",
+    default: {
+        pipeline: "TeqFw_Web_Back_PipelineEngine$",
+        server: "TeqFw_Web_Back_Server$",
+        helloHandler: "App_Web_Handler_Hello$",
+    },
 });
 ```
 
-The host composition root resolves `App_Web_Server_Start$` through the DI container
-and calls `execute()`. It must register the host namespace before resolving the service;
+The host composition root loads cfg before resolving the service, then resolves
+`App_Web_Server_Start$` through the DI container and calls `execute()`. It must register the host namespace before resolving the service;
 use the public `NamespaceRegistry` entry point from `@teqfw/di/node/registry/namespace`.
 Application modules do not construct the Pipeline Engine, Server, or handler with `new`.
 

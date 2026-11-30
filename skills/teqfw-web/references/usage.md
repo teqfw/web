@@ -25,8 +25,10 @@ export default class App_Web_Handler_Hello {
 }
 
 export const __deps__ = Object.freeze({
-    dtoInfoFactory: "TeqFw_Web_Back_Dto_Info__Factory$",
-    STAGE: "TeqFw_Web_Back_Enum_Stage$",
+    default: {
+        dtoInfoFactory: "TeqFw_Web_Back_Dto_Info__Factory$",
+        STAGE: "TeqFw_Web_Back_Enum_Stage$",
+    },
 });
 ```
 
