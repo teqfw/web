@@ -15,7 +15,7 @@ while the application controls runtime assembly.
 ## Why use it
 
 Independent packages can contribute handlers to a predictable `INIT → PROCESS →
-FINALIZE` lifecycle. The package supports HTTP, cleartext HTTP/2 and secure
+FINALIZE` lifecycle, allowing applications to compose request processing from modules. The package supports HTTP, cleartext HTTP/2 and secure
 HTTP/2 with HTTP/1.1 fallback, as well as optional static-file delivery.
 
 ## Getting started

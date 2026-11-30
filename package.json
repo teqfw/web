@@ -20,14 +20,15 @@
   "keywords": [
     "teqfw",
     "tequila-framework",
+    "modular-applications",
+    "agent-skills",
     "nodejs",
     "web-server",
     "http",
     "http2",
     "request-pipeline",
     "dependency-injection",
-    "modular-monolith",
-    "agent-skills"
+    "modular-monolith"
   ],
   "types": "types.d.ts",
   "engines": {
