@@ -2,37 +2,50 @@
   "name": "@teqfw/web",
   "version": "2.2.3",
   "description": "Composable Node.js web server and request pipeline for TeqFW applications.",
-  "type": "module",
-  "license": "Apache-2.0",
-  "author": {
-    "name": "Alex Gusev",
-    "email": "alex@flancer64.com",
-    "url": "https://wiredgeese.com/"
+  "keywords": [
+    "agent-skills",
+    "dependency-injection",
+    "http",
+    "http2",
+    "modular-applications",
+    "modular-monolith",
+    "nodejs",
+    "request-pipeline",
+    "teqfw",
+    "tequila-framework",
+    "web-server"
+  ],
+  "homepage": "https://github.com/teqfw/web#readme",
+  "bugs": {
+    "url": "https://github.com/teqfw/web/issues"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/teqfw/web.git"
   },
-  "homepage": "https://github.com/teqfw/web#readme",
-  "bugs": {
-    "url": "https://github.com/teqfw/web/issues"
+  "license": "Apache-2.0",
+  "author": {
+    "email": "alex@flancer64.com",
+    "name": "Alex Gusev",
+    "url": "https://wiredgeese.com/"
   },
-  "keywords": [
-    "teqfw",
-    "tequila-framework",
-    "modular-applications",
-    "agent-skills",
-    "nodejs",
-    "web-server",
-    "http",
-    "http2",
-    "request-pipeline",
-    "dependency-injection",
-    "modular-monolith"
-  ],
+  "type": "module",
   "types": "types.d.ts",
-  "engines": {
-    "node": ">=20"
+  "files": [
+    "CHANGELOG.md",
+    "jsconfig.json",
+    "LICENSE",
+    "README.md",
+    "skills/",
+    "src/",
+    "types.d.ts"
+  ],
+  "scripts": {
+    "start": "teq web:start",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:integration": "find test/integration -name '*.test.mjs' -print0 | xargs -0 node --test",
+    "test:unit": "find test/unit -name '*.test.mjs' -print0 | xargs -0 node --test",
+    "typecheck": "tsc -p jsconfig.json"
   },
   "dependencies": {
     "@teqfw/cfg": ">=2.0.0",
@@ -44,44 +57,31 @@
     "@types/node": "^25.4.0",
     "typescript": "^5.9.3"
   },
-  "scripts": {
-    "start": "teq web:start",
-    "test:unit": "find test/unit -name '*.test.mjs' -print0 | xargs -0 node --test",
-    "test:integration": "find test/integration -name '*.test.mjs' -print0 | xargs -0 node --test",
-    "test": "npm run test:unit && npm run test:integration",
-    "typecheck": "tsc -p jsconfig.json"
+  "engines": {
+    "node": ">=20"
   },
-  "files": [
-    "skills/",
-    "jsconfig.json",
-    "src/",
-    "CHANGELOG.md",
-    "LICENSE",
-    "README.md",
-    "types.d.ts"
-  ],
   "teqfw": {
     "fw": {
-      "di": {
-        "namespaces": [
+      "cli": {
+        "command": {
+          "default": "web:start"
+        },
+        "commands": [
           {
-            "prefix": "TeqFw_Web_Back_",
-            "path": "./src/Back",
-            "ext": ".mjs"
+            "component": "TeqFw_Web_Back_Cli_Command_Start$",
+            "id": "web:start",
+            "summary": "Start the web server."
           }
         ]
       },
-      "cli": {
-        "commands": [
+      "di": {
+        "namespaces": [
           {
-            "id": "web:start",
-            "summary": "Start the web server.",
-            "component": "TeqFw_Web_Back_Cli_Command_Start$"
+            "ext": ".mjs",
+            "path": "./src/Back",
+            "prefix": "TeqFw_Web_Back_"
           }
-        ],
-        "command": {
-          "default": "web:start"
-        }
+        ]
       }
     }
   }
