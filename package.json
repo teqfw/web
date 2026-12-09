@@ -1,6 +1,6 @@
 {
   "name": "@teqfw/web",
-  "version": "2.2.3",
+  "version": "2.3.0",
   "description": "Composable Node.js web server and request pipeline for TeqFW applications.",
   "keywords": [
     "agent-skills",

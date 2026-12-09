@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.3.0] - 2026-12-09 - Structured HTTP access logging
+
+### Added
+
+- Add optional structured HTTP access logging with request, response, and timing data.
+- Allow hosts to enable access logging and supply a client IP resolver through runtime configuration.
+
+### Changed
+
+- Keep access logging disabled by default; host policy controls its output and client IP handling.
 
 ## 2.2.3 - 2026-11-30
 
