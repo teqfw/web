@@ -8,10 +8,11 @@ import Container from '@teqfw/di';
 import NamespaceRegistry from '@teqfw/di/node/registry/namespace';
 
 test('real HTTP responses produce structured access records through the console writer', {timeout: 5000}, async (t) => {
-    const records = [];
+    const calls = [];
     const originalInfo = console.info;
-    console.info = (message, data) => {
-        if (typeof message === 'string' && message.includes('TeqFw_Web_Back_AccessLog: HTTP access')) records.push(data);
+    const prefix = 'TeqFw_Web_Back_AccessLog: HTTP access ';
+    console.info = (...args) => {
+        if (typeof args[0] === 'string' && args[0].includes(prefix)) calls.push(args);
     };
     t.after(() => { console.info = originalInfo; });
 
@@ -76,10 +77,15 @@ test('real HTTP responses produce structured access records through the console 
     streamingResponse.destroy();
 
     const deadline = performance.now() + 1000;
-    while (records.length < 5) {
-        if (performance.now() > deadline) throw new Error(`Expected five access records, got ${records.length}`);
+    while (calls.length < 5) {
+        if (performance.now() > deadline) throw new Error(`Expected five access records, got ${calls.length}`);
         await new Promise(resolve => setTimeout(resolve, 5));
     }
+    const records = calls.map(args => {
+        assert.equal(args.length, 1);
+        assert.doesNotMatch(args[0], /[\r\n]/);
+        return JSON.parse(args[0].slice(args[0].indexOf(prefix) + prefix.length));
+    });
     assert.deepEqual(records.map(record => [record.path, record.status, record.outcome]), [
         ['/ok', 200, 'finished'], ['/redirect', 302, 'finished'], ['/missing', 404, 'finished'],
         ['/error', 500, 'finished'], ['/stream', 200, 'terminated'],
