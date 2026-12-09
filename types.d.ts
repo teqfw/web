@@ -5,7 +5,8 @@ declare global {
   type TeqFw_Web_Back_Cli_Command_Start_Handle = {done: Promise<void>; stop: () => Promise<void>};
   type TeqFw_Web_Back_Cli_Command_Start__Class = typeof import("./src/Back/Cli/Command/Start.mjs").default;
   type TeqFw_Web_Back_Config_Runtime = import("./src/Back/Config/Runtime.mjs").Data;
-  type TeqFw_Web_Back_Config_Runtime_Options = {host?: string; port?: number; type?: string; shutdownTimeout?: number; tls?: TeqFw_Web_Back_Config_Runtime_Tls};
+  type TeqFw_Web_Back_Config_Runtime_AccessLog = {enabled: boolean; clientIp?: (request: import('node:http').IncomingMessage) => string|undefined};
+  type TeqFw_Web_Back_Config_Runtime_Options = {host?: string; port?: number; type?: string; shutdownTimeout?: number; tls?: TeqFw_Web_Back_Config_Runtime_Tls; accessLog?: TeqFw_Web_Back_Config_Runtime_AccessLog};
   type TeqFw_Web_Back_Config_Runtime_ReservedTransportOption = "allowHTTP1" | "key" | "cert" | "ca" | "pfx" | "passphrase" | "secureContext" | "SNICallback" | "ALPNProtocols" | "ALPNCallback";
   type TeqFw_Web_Back_Config_Runtime_State = import("./src/Back/Config/Runtime/State.mjs").default;
   type TeqFw_Web_Back_Config_Runtime_State__Class = typeof import("./src/Back/Config/Runtime/State.mjs").default;

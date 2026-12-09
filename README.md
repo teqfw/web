@@ -35,6 +35,9 @@ Ctrl-C. The default address is `127.0.0.1:3000`; applications register their
 handlers before startup. The skill's [quick start](skills/teqfw-web/references/quick-start.md)
 shows how to compose a handler that returns a response.
 
+Hosts can also enable structured HTTP access logging and configure client IP
+handling; see [server configuration](skills/teqfw-web/references/server.md#http-access-logging).
+
 ## Agent Skill
 
 The package includes the version-matched [teqfw-web skill](skills/teqfw-web/SKILL.md),

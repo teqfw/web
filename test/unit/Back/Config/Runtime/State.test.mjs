@@ -50,6 +50,23 @@ test('transport options use atomic first writes and detached nested snapshots', 
     assert.throws(() => state.configureTransport({}), /frozen/);
 });
 
+test('access log is disabled by default and supports host address resolution', () => {
+    const disabled = create();
+    disabled.freeze();
+    assert.deepEqual(disabled.runtime.accessLog, {enabled: false});
+
+    const resolveClientIp = () => 'pseudonym';
+    const configured = create({ACCESS_LOG: true});
+    configured.configure({accessLog: {clientIp: resolveClientIp}});
+    configured.freeze();
+    assert.equal(configured.runtime.accessLog?.enabled, true);
+    assert.equal(configured.runtime.accessLog?.clientIp, resolveClientIp);
+
+    const fromCfg = create({ACCESS_LOG: true});
+    fromCfg.freeze();
+    assert.equal(fromCfg.runtime.accessLog?.enabled, true);
+});
+
 test('transport rejects cycles, accessors and unsupported instances before mutation', () => {
     const state = create();
     const cycle = /** @type {*} */ ({});

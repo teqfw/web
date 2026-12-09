@@ -2,17 +2,64 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as http from 'node:http';
 import * as http2 from 'node:http2';
+import {once} from 'node:events';
 import Server from '../../../src/Back/Server.mjs';
 
-function make() {
+function make({accessLog = undefined, handleRequest = undefined, onAccess = undefined} = {}) {
     const controller = new AbortController();
     const lifecycle = {shutdownSignal: controller.signal};
-    const server = new Server({http, http2, config: /** @type {*} */ ({host: '127.0.0.1', port: 0, type: 'http', shutdownTimeout: 30}),
-        logger: /** @type {*} */ ({forSource: () => ({info() {}, error() {}, warn() {}})}),
-        pipelineEngine: /** @type {*} */ ({lockHandlers() {}, handleRequest() {}}),
+    const config = {host: '127.0.0.1', port: 0, type: 'http', shutdownTimeout: 30, ...(accessLog ? {accessLog} : {})};
+    const server = new Server({http, http2, config: /** @type {*} */ (config),
+        logger: /** @type {*} */ ({forSource: (source) => source === 'TeqFw_Web_Back_AccessLog' ? {info: onAccess ?? (() => {})} : {info() {}, error() {}, warn() {}}}),
+        pipelineEngine: /** @type {*} */ ({lockHandlers() {}, handleRequest: handleRequest ?? (() => {})}),
         SERVER_TYPE: /** @type {*} */ ({HTTP: 'http', HTTP2: 'http2', HTTPS: 'https'}), lifecycle: {beginShutdown: () => controller.abort()}});
     return {server, lifecycle};
 }
+
+test('access log records a safe structured completion record', async (t) => {
+    /** @type {any[]} */ const records = [];
+    const {server} = make({accessLog: {enabled: true, clientIp: () => 'client-pseudonym'},
+        handleRequest: (_req, res) => { res.writeHead(201, {'content-type': 'text/plain'}); res.end('hello'); },
+        onAccess: (_message, data) => records.push(data)});
+    t.after(() => server.stop());
+    await server.start();
+    const address = /** @type {import('node:net').AddressInfo} */ (server.getInstance().address());
+    const request = http.get({host: '127.0.0.1', port: address.port, path: '/page?token=secret', headers: {
+        'user-agent': 'test-agent', referer: 'https://user:password@example.test/from?token=secret#fragment',
+    }});
+    const [response] = /** @type {[import('node:http').IncomingMessage]} */ (await once(request, 'response'));
+    response.resume();
+    await once(response, 'end');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(records.length, 1);
+    assert.deepEqual(records[0], {
+        event: 'http.access', timestamp: records[0].timestamp, clientIp: 'client-pseudonym', method: 'GET', path: '/page', status: 201,
+        userAgent: 'test-agent', referer: 'https://example.test/from', contentType: 'text/plain', responseBodyBytes: 5,
+        durationMs: records[0].durationMs, outcome: 'finished',
+    });
+    assert.match(records[0].timestamp, /Z$/);
+    assert.ok(records[0].durationMs >= 0);
+});
+
+test('access log marks a disconnected streaming response as terminated once', async (t) => {
+    /** @type {any[]} */ const records = [];
+    const {server} = make({accessLog: {enabled: true},
+        handleRequest: (_req, res) => { res.writeHead(200, {'content-type': 'text/plain'}); res.write('partial'); },
+        onAccess: (_message, data) => records.push(data)});
+    t.after(() => server.stop());
+    await server.start();
+    const address = /** @type {import('node:net').AddressInfo} */ (server.getInstance().address());
+    const request = http.get({host: '127.0.0.1', port: address.port, headers: {'x-forwarded-for': '203.0.113.99'}});
+    const [response] = /** @type {[import('node:http').IncomingMessage]} */ (await once(request, 'response'));
+    response.on('error', () => {});
+    response.destroy();
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(records.length, 1);
+    assert.equal(records[0].clientIp, '127.0.0.1');
+    assert.equal(records[0].status, 200);
+    assert.equal(records[0].responseBodyBytes, 7);
+    assert.equal(records[0].outcome, 'terminated');
+});
 
 test('stopping before start announces shutdown and prevents start', async () => {
     const {server, lifecycle} = make();

@@ -11,6 +11,7 @@ export class Data {
     /** @type {number|undefined} */ shutdownTimeout;
     /** @type {TeqFw_Web_Back_Config_Runtime_Tls|undefined} */ tls;
     /** @type {TeqFw_Web_Back_Config_Runtime_TransportOptions|undefined} */ transport;
+    /** @type {TeqFw_Web_Back_Config_Runtime_AccessLog|undefined} */ accessLog;
 }
 export default class Wrapper {
     /**

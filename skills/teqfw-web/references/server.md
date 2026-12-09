@@ -14,8 +14,9 @@ Supported `type` values from `TeqFw_Web_Back_Enum_Server_Type$` are:
 
 ## Runtime Configuration
 
-`TeqFw_Web_Back_Config_Runtime$` exposes `host`, `port`, `type`, `tls`, and
-`shutdownTimeout`. Defaults are `127.0.0.1`, `3000`, `http`, and 5000 milliseconds.
+`TeqFw_Web_Back_Config_Runtime$` exposes `host`, `port`, `type`, `tls`,
+`shutdownTimeout`, and `accessLog`. Defaults are `127.0.0.1`, `3000`, `http`,
+5000 milliseconds, and disabled access logging.
 Port 0 asks the OS for an available port; `shutdownTimeout` may be 0 through
 2147483647 milliseconds.
 
@@ -66,6 +67,49 @@ context.completed = true;
 Configure before startup with `runtimeFactory.configure({shutdownTimeout: 5000})`
 or `TEQFW_WEB__SHUTDOWN_TIMEOUT`. `reset()` clears the complete programmatic
 runtime and TLS draft before publication; `freeze()` commits both atomically.
+
+## HTTP access logging
+
+Access logging is disabled by default. Before configuration is frozen, enable it
+through the runtime factory during host assembly or a CLI plugin's `onStartup()`:
+
+```js
+runtimeFactory.configure({accessLog: {enabled: true}});
+```
+
+The access-log object is a single runtime configuration field: the first
+programmatic value takes precedence over cfg, and `reset()` clears the draft.
+Typed cfg sources may also set `TEQFW_WEB__ACCESS_LOG` to a boolean or an object;
+the callback must be supplied programmatically. Configure before `freeze()`.
+
+The built-in Server emits an `info` record with message `HTTP access` and source
+`TeqFw_Web_Back_AccessLog` through `@teqfw/log`. The host's writer receives the
+structured data; the default console writer can display it. The host may suppress
+this source independently using `policy.setRule('TeqFw_Web_Back_AccessLog', 'none')`.
+Setting `enabled` to `false` disables observation entirely.
+
+Each response yields one record when it finishes or closes prematurely. Its data
+contains `event` (`http.access`), UTC ISO `timestamp`, `clientIp`, `method`,
+`path`, `status`, `userAgent`, `referer`, `contentType`, `responseBodyBytes`,
+`durationMs`, and `outcome` (`finished` or `terminated`). Missing or unavailable
+values are represented by `null`. Response completion is a server-side event and
+does not prove receipt by the client; pipeline finalization can occur while a
+stream is still open. `responseBodyBytes` counts supported body chunks accepted
+by the response API, not bytes known to reach the client, and is not inferred
+from Content-Length. A terminated response can have only a partial count.
+
+The default client IP is the direct socket peer. Forwarded headers are ignored
+unless the host explicitly supplies a resolver. For example, a host with a
+separately verified proxy trust boundary can provide a `clientIp(request)` callback
+in the `accessLog` object. The callback may return a pseudonym or no value to
+omit the address. If the callback throws, the address is omitted and an error is
+logged. It must verify the direct peer before accepting any forwarded header;
+arbitrary clients can supply such headers themselves.
+
+Request paths omit query strings. Referer values omit credentials and query
+strings. Request and response bodies, cookies, and authorization headers are not
+logged. Paths, User-Agent, and Referer remain client-controlled and may contain
+sensitive data; choose access and retention policies accordingly.
 
 ## Native transport options
 

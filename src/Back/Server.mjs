@@ -1,5 +1,36 @@
 // @ts-check
 
+/** @param {unknown} value @param {number|string|undefined} encoding @returns {number|undefined} */
+function chunkBytes(value, encoding) {
+    if (typeof value === 'string') {
+        try { return Buffer.byteLength(value, /** @type {BufferEncoding} */ (encoding ?? 'utf8')); }
+        catch { return undefined; }
+    }
+    if (Buffer.isBuffer(value) || value instanceof Uint8Array) return value.byteLength;
+    return value === undefined || value === null ? 0 : undefined;
+}
+
+/** @param {unknown} value @returns {string|null} */
+function safeText(value) {
+    if (typeof value !== 'string') return null;
+    return value.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 2048);
+}
+
+/** @param {string|undefined} url @returns {string} */
+function requestPath(url) {
+    try { return new URL(url ?? '/', 'http://localhost').pathname; }
+    catch { return '/<invalid-url>'; }
+}
+
+/** @param {string|undefined} value @returns {string|null} */
+function safeReferer(value) {
+    if (!value) return null;
+    try {
+        const url = new URL(value);
+        return safeText(`${url.origin}${url.pathname}`);
+    } catch { return null; }
+}
+
 /**
  * @namespace TeqFw_Web_Back_Server
  * @description Owns the native transport and its single-start lifetime.
@@ -17,6 +48,7 @@ export default class Server {
      */
     constructor({http, http2, config, logger, pipelineEngine, SERVER_TYPE, lifecycle}) {
         const log = logger.forSource('TeqFw_Web_Back_Server');
+        const accessLog = logger.forSource('TeqFw_Web_Back_AccessLog');
         /** @type {import('node:http').Server|import('node:http2').Http2Server|import('node:http2').Http2SecureServer|undefined} */
         let instance;
         /** @type {'new'|'starting'|'running'|'stopping'|'stopped'|'failed'} */
@@ -70,6 +102,85 @@ export default class Server {
                     });
                 }
                 server.on('request', (req, res) => {
+                    const accessConfig = cfg?.accessLog ?? config.accessLog;
+                    if (accessConfig?.enabled) {
+                        const started = performance.now();
+                        const timestamp = new Date().toISOString();
+                        const peerIp = req.socket?.remoteAddress ?? null;
+                        let clientIp = peerIp;
+                        if (accessConfig.clientIp) {
+                            try { clientIp = accessConfig.clientIp(req) ?? null; }
+                            catch (error) {
+                                clientIp = null;
+                                log.error('Access log client IP resolver failed', {err: error instanceof Error ? error : new Error(String(error))});
+                            }
+                        }
+                        /** @type {number|null} */
+                        let responseBodyBytes = 0;
+                        /** @type {string|null} */
+                        let responseContentType = null;
+                        const captureContentType = () => {
+                            const value = res.getHeader('content-type');
+                            if (value !== undefined) responseContentType = safeText(Array.isArray(value) ? value.join(', ') : value);
+                        };
+                        const originalWrite = res.write;
+                        const originalEnd = res.end;
+                        const originalWriteHead = res.writeHead;
+                        /** @type {any} */
+                        res.writeHead = function () {
+                            const args = /** @type {any[]} */ (Array.from(arguments));
+                            captureContentType();
+                            const headers = typeof args[0] === 'number' ? (typeof args[1] === 'string' ? args[2] : args[1]) : args[0];
+                            if (headers && typeof headers === 'object') {
+                                const key = Object.keys(headers).find(name => name.toLowerCase() === 'content-type');
+                                if (key) responseContentType = safeText(headers[key]);
+                            }
+                            return originalWriteHead.apply(this, args);
+                        };
+                        /** @type {any} */
+                        res.write = function () {
+                            const args = /** @type {any[]} */ (Array.from(arguments));
+                            captureContentType();
+                            const result = originalWrite.apply(this, args);
+                            const bytes = chunkBytes(args[0], args[1]);
+                            if (bytes === undefined || responseBodyBytes === null) responseBodyBytes = null;
+                            else responseBodyBytes += bytes;
+                            return result;
+                        };
+                        /** @type {any} */
+                        res.end = function () {
+                            const args = /** @type {any[]} */ (Array.from(arguments));
+                            captureContentType();
+                            const result = originalEnd.apply(this, args);
+                            const bytes = chunkBytes(args[0], args[1]);
+                            if (bytes === undefined || responseBodyBytes === null) responseBodyBytes = null;
+                            else responseBodyBytes += bytes;
+                            return result;
+                        };
+                        let recorded = false;
+                        /** @param {'finished'|'terminated'} outcome */
+                        const record = (outcome) => {
+                            if (recorded) return;
+                            recorded = true;
+                            const referer = req.headers.referer;
+                            accessLog.info('HTTP access', {
+                                event: 'http.access',
+                                timestamp,
+                                clientIp: safeText(clientIp),
+                                method: safeText(req.method) ?? null,
+                                path: requestPath(req.url),
+                                status: res.headersSent ? res.statusCode : null,
+                                userAgent: safeText(req.headers['user-agent']),
+                                referer: safeReferer(typeof referer === 'string' ? referer : undefined),
+                                contentType: responseContentType,
+                                responseBodyBytes,
+                                durationMs: Math.max(0, performance.now() - started),
+                                outcome,
+                            });
+                        };
+                        res.once('finish', () => record('finished'));
+                        res.once('close', () => { if (!res.writableFinished) record('terminated'); });
+                    }
                     if (state !== 'running') {
                         res.writeHead(503);
                         res.end();

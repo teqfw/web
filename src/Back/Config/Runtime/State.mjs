@@ -6,6 +6,16 @@
  */
 
 const tlsFields = ['ca', 'cert', 'key'];
+/** @param {unknown} input @returns {{enabled: boolean, clientIp?: (request: import('node:http').IncomingMessage) => string|undefined}} */
+function accessLogValues(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('Invalid access log configuration');
+    const p = /** @type {Record<string, unknown>} */ (input);
+    for (const key of Object.keys(p)) if (key !== 'enabled' && key !== 'clientIp') throw new TypeError(`Invalid access log field ${key}`);
+    if (p.enabled !== undefined && typeof p.enabled !== 'boolean') throw new TypeError('Invalid access log enabled: expected a boolean');
+    if (p.clientIp !== undefined && typeof p.clientIp !== 'function') throw new TypeError('Invalid access log clientIp: expected a function');
+    const clientIp = p.clientIp ? /** @type {(request: import('node:http').IncomingMessage) => string|undefined} */ (p.clientIp) : undefined;
+    return Object.freeze({enabled: p.enabled ?? true, ...(clientIp ? {clientIp} : {})});
+}
 /**
  * @param {unknown} value
  * @param {string} name
@@ -69,6 +79,7 @@ function runtimeValues(input) {
             if (!['http', 'http2', 'https'].includes(type)) throw new TypeError('Invalid server type');
             result[key] = type;
         } else if (key === 'tls') result[key] = tlsValues(value);
+        else if (key === 'accessLog') result[key] = accessLogValues(value);
         else throw new TypeError(`Invalid runtime field ${key}`);
     }
     return result;
@@ -183,9 +194,13 @@ export default class State {
             const values = /** @type {Record<string, any>} */ (reader.get('TEQFW_WEB'));
             const candidate = {...draft};
             const selectedTls = {...tls};
-            for (const [field, key] of [['host', 'HOST'], ['port', 'PORT'], ['type', 'TYPE'], ['shutdownTimeout', 'SHUTDOWN_TIMEOUT']]) {
-                if (candidate[field] === undefined && values[key] !== undefined) Object.assign(candidate, runtimeValues({[field]: values[key]}));
+            for (const [field, key] of [['host', 'HOST'], ['port', 'PORT'], ['type', 'TYPE'], ['shutdownTimeout', 'SHUTDOWN_TIMEOUT'], ['accessLog', 'ACCESS_LOG']]) {
+                if (candidate[field] === undefined && values[key] !== undefined) {
+                    const value = field === 'accessLog' && typeof values[key] === 'boolean' ? {enabled: values[key]} : values[key];
+                    Object.assign(candidate, runtimeValues({[field]: value}));
+                }
             }
+            if (candidate.accessLog === undefined) candidate.accessLog = Object.freeze({enabled: false});
             if (tlsFields.some(key => selectedTls[key] === undefined) && values.TLS !== undefined) {
                 const raw = values.TLS;
                 if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new TypeError('Invalid TLS configuration');
